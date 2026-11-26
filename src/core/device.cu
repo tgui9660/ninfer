@@ -185,6 +185,18 @@ CudaExecutionView DeviceContext::transfer_view() const noexcept {
 
 CudaExecutionView DeviceContext::execution_view(cudaStream_t borrowed_stream) const {
     CudaDeviceScope scope(device());
+    // While a stream is capturing, the driver refuses stream-metadata queries such as
+    // cudaStreamGetDevice, and issuing an unsupported operation on a capturing stream can
+    // invalidate the in-progress capture. cudaStreamGetCaptureInfo is safe during capture and
+    // is the authority for that state. Every capture stream in this engine is created by this
+    // DeviceContext (or a CudaStream bound to it), so ownership holds by construction while
+    // capturing; the cross-device guard below remains active outside capture.
+    cudaStreamCaptureStatus status = cudaStreamCaptureStatusNone;
+    if (cudaStreamGetCaptureInfo(borrowed_stream, &status, nullptr, nullptr, nullptr, nullptr,
+                                 nullptr) == cudaSuccess &&
+        status != cudaStreamCaptureStatusNone) {
+        return {device(), borrowed_stream, tuning_sm_count()};
+    }
     int ordinal      = -1;
     const auto error = cudaStreamGetDevice(borrowed_stream, &ordinal);
     if (error != cudaSuccess) {
