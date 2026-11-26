@@ -28,6 +28,10 @@ build_prepared_local_model(const artifact::Reader& reader, EngineOptions& option
         phase.complete();
         return value;
     }();
+    const TuningResolution tuning = resolve_tuning_profile(options.tuning_profile,
+                                                           device->compute_capability(),
+                                                           device->multiprocessor_count());
+    device->apply_tuning_resolution(tuning.concrete, tuning.tuning_sm_count, tuning.foreign);
     auto preparation       = setup.preparation(local_reader, options, *device);
     const auto requirement = preparation->memory();
     const auto initial     = device_memory_snapshot(device->device());
@@ -214,7 +218,9 @@ build_prepared_local_model(const artifact::Reader& reader, EngineOptions& option
     auto inference = std::make_unique<InferenceInstance<Types>>(
         setup.definition(), std::move(frontend), std::move(executor), std::move(*session),
         std::move(memory));
-    return {std::move(inference), std::move(load), std::move(cost.model)};
+    return {std::move(inference), std::move(load), std::move(cost.model),
+            TuningSummary{options.tuning_profile, tuning.concrete, tuning.tuning_sm_count,
+                          tuning.foreign}};
 }
 
 } // namespace ninfer::runtime::detail

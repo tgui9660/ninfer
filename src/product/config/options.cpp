@@ -382,6 +382,15 @@ ParsedOptions parse(int argc, char** argv, EntryPoint entry,
         case Field::KvDtype:
             engine.kv_cache = kv_storage(string());
             break;
+        case Field::TuningProfile: {
+            const auto profile = parse_tuning_profile(string());
+            if (!profile) {
+                throw std::invalid_argument(
+                    "tuning profile must be auto, rtx-5090, or rtx-pro-5000");
+            }
+            engine.tuning_profile = *profile;
+            break;
+        }
         case Field::ContextCapacity:
             if (const auto* capacity = std::get_if<std::uint64_t>(&value)) {
                 engine.context_capacity = ContextCapacityPolicy::explicit_capacity(*capacity);

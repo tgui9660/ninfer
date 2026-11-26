@@ -83,6 +83,7 @@ are not opened.
 | `engine.device` | `--device` | Nonnegative int / 0 | Local device; distributed ranks declare devices separately |
 | `engine.max_context` | `--max-context` | Positive uint32 / 8192 | Per-request input plus generation limit |
 | `engine.kv_dtype` | `--kv-dtype` | `bf16/int8/fp8/nvfp4/k8v4` / `bf16` | Runtime KV representation; GLM latent KV supports BF16 and FP8 |
+| `engine.tuning_profile` | `--tuning-profile` | `auto/rtx-5090/rtx-pro-5000` / `auto` | Launch-policy wave-sizing set; `auto` follows the detected part, explicit sets fix the SM count and report foreign parts at startup |
 | `engine.context_capacity` | `--context-capacity` | Positive bytes or `auto` / `auto` | Shared Device KV/State capacity per rank |
 | `engine.memory_headroom` | `--memory-headroom` | Nonnegative bytes / `512MiB` | Per-rank startup planning allowance; `0B` adds no headroom |
 | `engine.prefill_chunk` | `--prefill-chunk` | Positive multiple of 128 or `default` | Qwen4Exp, GLM5Next and CPU expert offload default to 4096; other paths to 1024; bounded by max context |

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/memory.h"
+#include "ninfer/types.h"
 
 #include <cuda_runtime.h>
 
@@ -74,6 +75,13 @@ struct DeviceContext {
     void bind_to_current_thread_noexcept() const noexcept;
     int compute_capability() const noexcept;
     int multiprocessor_count() const noexcept;
+    // Startup-resolved tuning selection. Until applied, the effective wave-sizing count is the
+    // physical SM count; views and planning read tuning_sm_count(), never this state directly.
+    void apply_tuning_resolution(GpuTuningProfile profile, int tuning_sm_count,
+                                 bool foreign) noexcept;
+    GpuTuningProfile tuning_profile() const noexcept;
+    int tuning_sm_count() const noexcept;
+    bool tuning_foreign() const noexcept;
 
     [[nodiscard]] Device device() const noexcept { return device_; }
 
@@ -98,6 +106,9 @@ private:
     cudaStream_t stream_          = nullptr;
     cudaStream_t transfer_stream_ = nullptr;
     cudaDeviceProp props_{};
+    GpuTuningProfile tuning_profile_ = GpuTuningProfile::Auto;
+    int tuning_sm_count_             = 0;
+    bool tuning_foreign_             = false;
 };
 
 // Allocation and transfer boundaries temporarily select their recorded device. Op launches

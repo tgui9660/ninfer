@@ -104,6 +104,9 @@ public:
 
     [[nodiscard]] const StartupReport& startup_report() const { return engine_->startup_report(); }
 
+    // Startup-resolved launch-policy tuning set; serving diagnostics must use this record.
+    [[nodiscard]] ninfer::TuningSummary tuning_summary() const { return engine_->tuning_summary(); }
+
     [[nodiscard]] EngineSnapshot snapshot(SnapshotOptions options = {}) const {
         return engine_->snapshot(options);
     }

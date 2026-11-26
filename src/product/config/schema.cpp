@@ -23,6 +23,9 @@ constexpr FieldSpec kFields[] = {
      "Per-request context limit (8192; perplexity defaults to its scoring window).", Scope::Common},
     {Field::KvDtype, "engine.kv_dtype", "--kv-dtype", "", "bf16|int8|fp8|nvfp4|k8v4",
      "KV representation.", Scope::Common},
+    {Field::TuningProfile, "engine.tuning_profile", "--tuning-profile", "",
+     "auto|rtx-5090|rtx-pro-5000",
+     "Launch-policy tuning set; auto follows the detected part.", Scope::Common},
     {Field::ContextCapacity, "engine.context_capacity", "--context-capacity", "", "SIZE|auto",
      "Per-rank Device capacity shared by KV and State; auto uses the startup budget.",
      Scope::Common, ConfigurationUnit::Bytes},
@@ -380,6 +383,8 @@ FieldValue parse_field_value(Field field, const RawValue& value, bool command_li
         return real(value, command_line, -2, 2);
     case Field::KvDtype:
         return enumeration(value, {"bf16", "int8", "fp8", "nvfp4", "k8v4"});
+    case Field::TuningProfile:
+        return enumeration(value, {"auto", "rtx-5090", "rtx-pro-5000"});
     case Field::SpecBackend:
         return enumeration(value, {"none", "mtp", "dflash", "dflash2"});
     case Field::ProposalHead:

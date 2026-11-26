@@ -60,6 +60,87 @@ enum class SpeculativeLengthPolicy : std::uint8_t {
 };
 static_assert(SpeculativeLengthPolicy{} == SpeculativeLengthPolicy::Adaptive);
 
+// Launch-policy tuning set selected at startup. Auto follows the detected part; the explicit
+// sets fix the wave-sizing SM count so a part can be measured against another part's column.
+enum class GpuTuningProfile : std::uint8_t {
+    Auto,
+    Rtx5090,
+    RtxPro5000,
+};
+
+inline constexpr int kTuningRequiredComputeCapability = 120; // sm_120a
+inline constexpr int kRtx5090SmCount                  = 170;
+inline constexpr int kRtxPro5000SmCount               = 110;
+
+struct TuningResolution {
+    GpuTuningProfile concrete       = GpuTuningProfile::Auto;
+    int tuning_sm_count             = 0;
+    bool foreign                    = false;
+};
+
+// Startup record of the requested set and the resolution applied to the execution device.
+struct TuningSummary {
+    GpuTuningProfile requested      = GpuTuningProfile::Auto;
+    GpuTuningProfile resolved       = GpuTuningProfile::Auto;
+    int tuning_sm_count             = 0;
+    bool foreign                    = false;
+};
+
+[[nodiscard]] inline std::optional<GpuTuningProfile> parse_tuning_profile(std::string_view text) {
+    if (text == "auto") { return GpuTuningProfile::Auto; }
+    if (text == "rtx-5090") { return GpuTuningProfile::Rtx5090; }
+    if (text == "rtx-pro-5000") { return GpuTuningProfile::RtxPro5000; }
+    return std::nullopt;
+}
+
+[[nodiscard]] inline const char* tuning_profile_name(GpuTuningProfile profile) {
+    switch (profile) {
+    case GpuTuningProfile::Auto: return "auto";
+    case GpuTuningProfile::Rtx5090: return "rtx-5090";
+    case GpuTuningProfile::RtxPro5000: return "rtx-pro-5000";
+    }
+    return "unknown";
+}
+
+// Resolves the effective wave-sizing SM count for the detected part. Explicit selections on a
+// foreign part keep the selected count and report foreign; auto on an unknown sm_120a part
+// sizes waves from the detected count under the RTX 5090 identity.
+[[nodiscard]] inline TuningResolution resolve_tuning_profile(GpuTuningProfile requested,
+                                                             int compute_capability,
+                                                             int sm_count) {
+    if (compute_capability != kTuningRequiredComputeCapability) {
+        throw std::invalid_argument(
+            "tuning profile requires compute capability 12.0 (sm_120a), but the detected device "
+            "reports " +
+            std::to_string(compute_capability / 10) + "." +
+            std::to_string(compute_capability % 10));
+    }
+    if (sm_count <= 0) {
+        throw std::invalid_argument("tuning profile resolution requires a positive SM count, but "
+                                    "the detected device reports " +
+                                    std::to_string(sm_count));
+    }
+    TuningResolution out;
+    switch (requested) {
+    case GpuTuningProfile::Auto:
+        if (sm_count == kRtx5090SmCount) {
+            out = {GpuTuningProfile::Rtx5090, kRtx5090SmCount, false};
+        } else if (sm_count == kRtxPro5000SmCount) {
+            out = {GpuTuningProfile::RtxPro5000, kRtxPro5000SmCount, false};
+        } else {
+            out = {GpuTuningProfile::Rtx5090, sm_count, false};
+        }
+        break;
+    case GpuTuningProfile::Rtx5090:
+        out = {GpuTuningProfile::Rtx5090, kRtx5090SmCount, sm_count != kRtx5090SmCount};
+        break;
+    case GpuTuningProfile::RtxPro5000:
+        out = {GpuTuningProfile::RtxPro5000, kRtxPro5000SmCount, sm_count != kRtxPro5000SmCount};
+        break;
+    }
+    return out;
+}
+
 struct SpeculativeOptions {
     SpeculativeBackend backend = SpeculativeBackend::None;
     // Startup-fixed K: MTP 1..5; DFlash and DFlash2 1..15 (query width K+1).
@@ -176,6 +257,7 @@ struct EngineOptions {
     std::uint32_t prefill_chunk = 0;
     MoeOptions moe;
     KvCacheStorage kv_cache = KvCacheStorage::BFloat16;
+    GpuTuningProfile tuning_profile = GpuTuningProfile::Auto;
     SpeculativeOptions speculative;
     std::size_t media_cache_bytes = kDefaultMediaCacheBytes;
     std::size_t media_live_bytes  = kDefaultMediaLiveBytes;

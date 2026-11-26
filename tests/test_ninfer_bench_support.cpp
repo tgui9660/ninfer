@@ -36,20 +36,23 @@ void rejects(std::vector<std::string> args) {
 void options_test() {
     expect(parse({"bench", "--help"}).help_requested, "help without model");
     const auto mixed = parse({"bench", "model.ninfer", "--messages", "first.json", "--prompt",
-                              "--messages", "--kv-dtype", "k8v4", "--spec", "mtp", "--draft-tokens",
-                              "3", "--max-tokens", "64", "--no-cuda-graph", "--gpu-timing"});
+                              "--messages", "--kv-dtype", "k8v4", "--tuning-profile",
+                              "rtx-pro-5000", "--spec", "mtp", "--draft-tokens", "3",
+                              "--max-tokens", "64", "--no-cuda-graph", "--gpu-timing"});
     expect(mixed.inputs.size() == 2 && mixed.inputs[0].kind == bench::InputKind::Messages &&
                mixed.inputs[1].value == "--messages",
            "ordered inputs and literal flag-like values");
     expect(mixed.concurrency == 2 && mixed.launch.engine.max_concurrency == 2,
            "inferred concurrency");
     expect(mixed.launch.engine.kv_cache == KvCacheStorage::Fp8KeyNvfp4Value &&
+               mixed.launch.engine.tuning_profile == GpuTuningProfile::RtxPro5000 &&
                mixed.launch.engine.speculative.backend == SpeculativeBackend::Mtp &&
                mixed.launch.engine.speculative.draft_tokens == 3 &&
                !mixed.launch.engine.use_cuda_graph &&
                mixed.launch.engine.observability.gpu_timing &&
                mixed.launch.generation.max_tokens == 64,
            "shared engine and generation options");
+    rejects({"bench", "model.ninfer", "--tuning-profile", "banana"});
     const auto copied = parse({"bench", "model.ninfer", "--prompt=x", "--concurrency=4",
                                "--warmup=0", "--repetitions=1", "--profile-measured"});
     expect(copied.inputs.size() == 1 && copied.concurrency == 4 && copied.warmup == 0,

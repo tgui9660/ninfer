@@ -216,6 +216,7 @@ struct BuiltModel {
     std::unique_ptr<InferenceInstance<Types>> instance;
     LoadSummary load;
     ContextMachineCostModel context_cost;
+    TuningSummary tuning;
 };
 
 template <class Setup>
@@ -317,7 +318,11 @@ BuiltModel<typename Setup::Types> build_local_model(const artifact::Reader& read
         device_owner = std::make_unique<DeviceContext>(options.device);
         phase.complete();
     }
-    auto& device       = *device_owner;
+    auto& device = *device_owner;
+    const TuningResolution tuning = resolve_tuning_profile(options.tuning_profile,
+                                                           device.compute_capability(),
+                                                           device.multiprocessor_count());
+    device.apply_tuning_resolution(tuning.concrete, tuning.tuning_sm_count, tuning.foreign);
     const auto initial = device_memory_snapshot(device.device());
     const auto limit            = device_budget(initial.available_bytes());
     const auto host_reservation = options.enable_vision ? options.media_live_bytes : 0;
@@ -438,7 +443,9 @@ BuiltModel<typename Setup::Types> build_local_model(const artifact::Reader& read
     auto inference = std::make_unique<InferenceInstance<Types>>(
         setup.definition(), std::move(frontend), std::move(executor), std::move(*prepared_session),
         std::move(memory));
-    return {std::move(inference), std::move(summary), std::move(context_cost.model)};
+    return {std::move(inference), std::move(summary), std::move(context_cost.model),
+            TuningSummary{options.tuning_profile, tuning.concrete, tuning.tuning_sm_count,
+                          tuning.foreign}};
 }
 
 } // namespace ninfer::runtime::detail

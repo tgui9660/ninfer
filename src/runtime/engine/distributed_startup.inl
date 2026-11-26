@@ -138,7 +138,14 @@ build_distributed_model(const artifact::Reader& reader, EngineOptions& options,
     auto instance = std::make_unique<InferenceInstance<Types>>(
         setup.definition(), std::move(frontend), std::move(executor), std::move(*session),
         std::move(memory));
-    return {std::move(instance), std::move(load), std::move(cost.model)};
+    cudaDeviceProp tuning_props{};
+    CUDA_CHECK(cudaGetDeviceProperties(&tuning_props, options.device));
+    const TuningResolution tuning = resolve_tuning_profile(
+        options.tuning_profile, tuning_props.major * 10 + tuning_props.minor,
+        tuning_props.multiProcessorCount);
+    return {std::move(instance), std::move(load), std::move(cost.model),
+            TuningSummary{options.tuning_profile, tuning.concrete, tuning.tuning_sm_count,
+                          tuning.foreign}};
 }
 
 } // namespace ninfer::runtime::detail

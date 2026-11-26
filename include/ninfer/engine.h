@@ -117,6 +117,8 @@ public:
     [[nodiscard]] const EngineOptions& options() const;
     [[nodiscard]] const EngineDescription& description() const;
     [[nodiscard]] const StartupReport& startup_report() const;
+    // Startup-resolved launch-policy tuning set and its effective wave-sizing SM count.
+    [[nodiscard]] TuningSummary tuning_summary() const;
     [[nodiscard]] EngineSnapshot snapshot(SnapshotOptions options = {}) const;
     [[nodiscard]] bool is_available() const;
 

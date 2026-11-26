@@ -672,7 +672,7 @@ make_sequence_planner_impl(std::shared_ptr<const execution::ModelProfile> profil
         .gpu_timing                 = options.observability.gpu_timing,
         .use_cuda_graph             = options.use_cuda_graph,
         .causal_scoring             = options.purpose == EnginePurpose::CausalScoring,
-        .multiprocessor_count       = device.multiprocessor_count(),
+        .multiprocessor_count       = device.tuning_sm_count(),
         .context_cache              = options.context_cache,
         .vision_memory_budget_bytes = options.vision_memory_budget_bytes,
     };

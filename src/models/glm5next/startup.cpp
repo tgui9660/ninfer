@@ -38,7 +38,7 @@ RankPreparation::RankPreparation(const artifact::Reader& reader, RankLoadRequest
     auto profile = execution::describe_model(load_->definition(), load_->weight_data(),
                                              load_->expert_data(), load_->rank_plan());
     plan_        = plan_execution(std::move(profile), options_, request.index_format,
-                                  device.multiprocessor_count(), std::move(request.batches));
+                                  device.tuning_sm_count(), std::move(request.batches));
     if (request.narrow_dflash_targets) select_narrow_targets(true);
     capacity_ = describe_execution_capacity(plan_);
 }

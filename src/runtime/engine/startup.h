@@ -24,6 +24,7 @@ struct ConstructedModel {
     ActiveModel instance;
     LoadSummary load;
     ContextMachineCostModel context_cost;
+    TuningSummary tuning;
 };
 
 [[nodiscard]] ConstructedModel construct_model(EngineOptions&);

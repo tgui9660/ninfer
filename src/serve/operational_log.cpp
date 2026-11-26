@@ -469,6 +469,21 @@ void OperationalLog::engine_capacity(const GenerationService& service) const {
     const auto& context_cost = startup.load.context_cost;
     logger_->info("capacity | {} | {} ranks | {} active lanes", kv_cache_name(description.kv_cache),
                   description.ranks.size(), engine.max_concurrency);
+
+    const ninfer::TuningSummary tuning = service.tuning_summary();
+    const std::string source = tuning.requested == ninfer::GpuTuningProfile::Auto
+                                   ? "auto-detected"
+                                   : (tuning.foreign ? "explicit, foreign part" : "explicit");
+    if (tuning.foreign) {
+        logger_->warn(
+            "tuning | profile {} | {} | detected part has {} SMs; launch policy follows the "
+            "selected profile",
+            ninfer::tuning_profile_name(tuning.resolved), source, tuning.tuning_sm_count);
+    } else {
+        logger_->info("tuning | profile {} | {} ({} SMs)",
+                      ninfer::tuning_profile_name(tuning.resolved), source,
+                      tuning.tuning_sm_count);
+    }
     product::log_context_capacity(*logger_, description);
     if (startup.speculative) {
         const auto& spec = *startup.speculative;

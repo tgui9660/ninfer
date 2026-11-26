@@ -21,7 +21,7 @@ auto capture_readout(DeviceContext& device, execution::QsaReadout call,
 
 void bind_qsa(std::vector<ContextBucketBinding>& bindings, DeviceContext& device,
               ops::ContextBucketRange buckets, const execution::QsaReadout& call) {
-    const int sms = device.multiprocessor_count();
+    const int sms = device.tuning_sm_count();
     bindings.push_back({buckets, [call](auto b) { return call.index_profile(b); },
                         capture_readout(device, call, &execution::QsaReadout::indexer)});
     bindings.push_back({buckets, [call, sms](auto b) { return call.attention_profile(b, sms); },

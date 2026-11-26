@@ -92,12 +92,13 @@ ConstructedModel construct_model(EngineOptions& options) {
             auto built = detail::build_distributed_model<models::glm5next::ParallelStartup>(
                 reader, options, start);
             return {std::move(built.instance), std::move(built.load),
-                    std::move(built.context_cost)};
+                    std::move(built.context_cost), std::move(built.tuning)};
         }
 #endif
         auto built =
             detail::build_prepared_local_model<models::glm5next::Startup>(reader, options, start);
-        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost)};
+        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost),
+                std::move(built.tuning)};
     }
     case models::Architecture::Qwen4Exp: {
 #if NINFER_ENABLE_DISTRIBUTED
@@ -105,16 +106,18 @@ ConstructedModel construct_model(EngineOptions& options) {
             auto built = detail::build_distributed_model<models::qwen4_exp::ParallelStartup>(
                 reader, options, start);
             return {std::move(built.instance), std::move(built.load),
-                    std::move(built.context_cost)};
+                    std::move(built.context_cost), std::move(built.tuning)};
         }
 #endif
         auto built = detail::build_local_model<models::qwen4_exp::Startup>(reader, options, start);
-        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost)};
+        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost),
+                std::move(built.tuning)};
     }
     case models::Architecture::Qwen3_5:
     case models::Architecture::Qwen3_5Moe: {
         auto built = detail::build_local_model<models::qwen3_5::Startup>(reader, options, start);
-        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost)};
+        return {std::move(built.instance), std::move(built.load), std::move(built.context_cost),
+                std::move(built.tuning)};
     }
     }
     throw std::logic_error("architecture has no Engine construction route");

@@ -36,6 +36,16 @@ inline DeviceContext& device_context() {
     return context;
 }
 
+// Apply the selected launch-policy tuning set to the shared bench device. Call before
+// default_execution() or any execution view is first taken; views carry the resolved count.
+inline void apply_tuning_profile(GpuTuningProfile profile) {
+    auto& context = device_context();
+    const auto resolution = resolve_tuning_profile(profile, context.compute_capability(),
+                                                   context.multiprocessor_count());
+    context.apply_tuning_resolution(resolution.concrete, resolution.tuning_sm_count,
+                                    resolution.foreign);
+}
+
 inline DeviceBuffer make_buffer(std::size_t bytes) {
     return DeviceBuffer(device_context().device(), bytes);
 }

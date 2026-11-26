@@ -67,6 +67,7 @@ struct Options {
     Execution execution     = Execution::Graph;
     CacheMode cache         = CacheMode::Cold;
     PageMapping mapping     = PageMapping::Identity;
+    GpuTuningProfile tuning_profile = GpuTuningProfile::Auto;
     std::vector<std::int32_t> batches{1};
     std::vector<std::int32_t> tokens{1, 2, 4, 6, 8, 12, 16, 1024};
     std::vector<std::int32_t> contexts{0, 128, 2048, 8192};
@@ -126,6 +127,7 @@ struct Result {
                  "[--valid-dist full|ragged|with-inert] "
                  "[--execution eager|graph|both] [--cache cold|warm|both] "
                  "[--mapping identity|fragmented] "
+                 "[--tuning-profile auto|rtx-5090|rtx-pro-5000] "
                  "[--warmup N] [--repeat N] [--graph-calls N] [--profile] [--csv-out PATH]\n",
                  message);
     std::exit(2);
@@ -248,6 +250,12 @@ Options parse_options(int argc, char** argv) {
                 options.mapping = PageMapping::Fragmented;
             else
                 usage("--mapping expects identity or fragmented");
+        } else if (argument == "--tuning-profile") {
+            const auto parsed = parse_tuning_profile(next("--tuning-profile requires a value"));
+            if (!parsed) {
+                usage("--tuning-profile expects auto, rtx-5090, or rtx-pro-5000");
+            }
+            options.tuning_profile = *parsed;
         } else if (argument == "--bucket") {
             options.workload.bucket =
                 workload::parse_bucket_override(next("--bucket requires a value"));
@@ -867,6 +875,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         const Options options = parse_options(argc, argv);
+        ninfer::bench::apply_tuning_profile(options.tuning_profile);
         auto& device          = ninfer::bench::device_context();
         const auto cuda       = device.execution_view();
         const auto stream     = cuda.stream();

@@ -91,7 +91,7 @@ ExecutionPlan physical_plan(std::shared_ptr<const execution::ModelProfile> profi
             *out.batches, o.speculative.backend, out.shape.draft_tokens);
     out.persistent        = persistent(*out.profile, o);
     out.workspace         = execution::plan_workspace(*out.profile, o, o.prefill_chunk,
-                                                      device.multiprocessor_count(), schedule);
+                                                      device.tuning_sm_count(), schedule);
     out.ple.max_rows      = o.max_concurrency;
     out.ple.max_positions = dimension(std::max<std::uint64_t>(
         o.prefill_chunk, std::uint64_t(o.max_concurrency) * (o.speculative.draft_tokens + 1)));
@@ -248,7 +248,7 @@ std::optional<ExecutionPlan> plan_execution(std::shared_ptr<const execution::Mod
                                      o.moe.cpu_workers);
         if (!out.moe) return {};
         out.workspace = execution::plan_workspace(*out.profile, o, o.prefill_chunk,
-                                                  device.multiprocessor_count(), out.moe.get());
+                                                  device.tuning_sm_count(), out.moe.get());
         budget        = capacity_plan(out, o);
     }
     const auto minimum  = budget.minimum_capacity();

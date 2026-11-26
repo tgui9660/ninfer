@@ -197,6 +197,7 @@ public:
         auto constructed = runtime::construct_model(options);
         active           = std::move(constructed.instance);
         startup.load     = std::move(constructed.load);
+        tuning           = std::move(constructed.tuning);
         std::visit(
             [&](const auto& instance) {
                 sampling_defaults = instance->frontend.sampling_defaults();
@@ -243,6 +244,7 @@ public:
     runtime::ActiveModel active;
     EngineDescription description;
     StartupReport startup;
+    TuningSummary tuning;
     ModelSamplingDefaults sampling_defaults;
     Core core;
 
@@ -488,6 +490,11 @@ const EngineDescription& Engine::description() const {
 const StartupReport& Engine::startup_report() const {
     if (!impl_) throw std::logic_error("Engine is moved from");
     return impl_->startup;
+}
+
+TuningSummary Engine::tuning_summary() const {
+    if (!impl_) throw std::logic_error("Engine is moved from");
+    return impl_->tuning;
 }
 
 EngineSnapshot Engine::snapshot(SnapshotOptions options) const {

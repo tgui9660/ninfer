@@ -187,7 +187,7 @@ ContextBucketBinding bind_readout(DeviceContext& device, ops::ContextBucketRange
                                   const Readout& call, std::size_t offset = 0) {
     ContextBucketSite::Profile profile;
     if constexpr (std::is_same_v<Readout, execution::CausalAttentionReadout>)
-        profile = [call, sms = device.multiprocessor_count()](auto bucket) {
+        profile = [call, sms = device.tuning_sm_count()](auto bucket) {
             return call.profile(bucket, sms);
         };
     else

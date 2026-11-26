@@ -108,6 +108,7 @@ DeviceContext::DeviceContext(int device_id) : device_(Device::cuda(device_id)) {
 
     stream_          = compute;
     transfer_stream_ = load;
+    tuning_sm_count_ = props_.multiProcessorCount;
 }
 
 DeviceContext::~DeviceContext() {
@@ -118,9 +119,11 @@ DeviceContext::~DeviceContext() {
 
 DeviceContext::DeviceContext(DeviceContext&& other) noexcept
     : device_(other.device_), stream_(other.stream_), transfer_stream_(other.transfer_stream_),
-      props_(other.props_) {
+      props_(other.props_), tuning_profile_(other.tuning_profile_),
+      tuning_sm_count_(other.tuning_sm_count_), tuning_foreign_(other.tuning_foreign_) {
     other.stream_          = nullptr;
     other.transfer_stream_ = nullptr;
+    other.tuning_sm_count_ = 0;
 }
 
 DeviceContext& DeviceContext::operator=(DeviceContext&& other) noexcept {
@@ -134,9 +137,13 @@ DeviceContext& DeviceContext::operator=(DeviceContext&& other) noexcept {
     props_           = other.props_;
     stream_          = other.stream_;
     transfer_stream_ = other.transfer_stream_;
+    tuning_profile_  = other.tuning_profile_;
+    tuning_sm_count_ = other.tuning_sm_count_;
+    tuning_foreign_  = other.tuning_foreign_;
 
     other.stream_          = nullptr;
     other.transfer_stream_ = nullptr;
+    other.tuning_sm_count_ = 0;
     return *this;
 }
 
@@ -155,12 +162,25 @@ int DeviceContext::compute_capability() const noexcept { return props_.major * 1
 
 int DeviceContext::multiprocessor_count() const noexcept { return props_.multiProcessorCount; }
 
+void DeviceContext::apply_tuning_resolution(GpuTuningProfile profile, int tuning_sm_count,
+                                            bool foreign) noexcept {
+    tuning_profile_  = profile;
+    tuning_sm_count_ = tuning_sm_count;
+    tuning_foreign_  = foreign;
+}
+
+GpuTuningProfile DeviceContext::tuning_profile() const noexcept { return tuning_profile_; }
+
+int DeviceContext::tuning_sm_count() const noexcept { return tuning_sm_count_; }
+
+bool DeviceContext::tuning_foreign() const noexcept { return tuning_foreign_; }
+
 CudaExecutionView DeviceContext::execution_view() const noexcept {
-    return {device(), stream_, multiprocessor_count()};
+    return {device(), stream_, tuning_sm_count()};
 }
 
 CudaExecutionView DeviceContext::transfer_view() const noexcept {
-    return {device(), transfer_stream_, multiprocessor_count()};
+    return {device(), transfer_stream_, tuning_sm_count()};
 }
 
 CudaExecutionView DeviceContext::execution_view(cudaStream_t borrowed_stream) const {
@@ -173,7 +193,7 @@ CudaExecutionView DeviceContext::execution_view(cudaStream_t borrowed_stream) co
     if (ordinal != device_.index()) {
         throw std::invalid_argument("stream belongs to another device");
     }
-    return {device(), borrowed_stream, multiprocessor_count()};
+    return {device(), borrowed_stream, tuning_sm_count()};
 }
 
 CudaDeviceScope::CudaDeviceScope(Device device) {
